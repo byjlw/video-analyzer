@@ -8,6 +8,7 @@ A video analysis tool that combines vision models like Llama's 11B vision model 
   - [System Requirements](#system-requirements)
   - [Installation](#installation)
   - [Ollama Setup](#ollama-setup)
+  - [Docker Compose Setup](#docker-compose-setup-optional)
   - [OpenAI-compatible API Setup](#openai-compatible-api-setup-optional)
 - [Usage](#usage)
   - [Quick Start](#quick-start)
@@ -113,6 +114,36 @@ ollama pull llama3.2-vision
 ```bash
 ollama serve
 ```
+
+### Docker Compose Setup (Optional)
+
+Instead of installing Python, FFmpeg and Ollama yourself, you can run everything in containers. This requires Docker with Compose v2.
+
+Start the web UI at http://localhost:5000:
+```bash
+docker compose up --build
+```
+
+Or use the command line. Put your video into `videos/`; the result is written to `output/analysis.json`:
+```bash
+docker compose run --rm --build analyzer videos/video.mp4 --max-frames 10
+```
+
+The first start downloads the vision model and the first analysis downloads the Whisper model. Both are kept in Docker volumes. To change the vision model or UI port, copy `.env.example` to `.env` and edit it.
+
+**Using Ollama on the host:** Containers on macOS cannot use the GPU, so a native Ollama is much faster there. Set `OLLAMA_URL=http://host.docker.internal:11434` in `.env`, pull the model on the host, and skip the bundled Ollama with `--no-deps`:
+```bash
+docker compose up --build --no-deps ui
+docker compose run --rm --build --no-deps analyzer videos/video.mp4
+```
+On Linux, the host's Ollama must also listen on the Docker bridge, e.g. with `OLLAMA_HOST=0.0.0.0`.
+
+**Using an OpenAI-compatible API:** Ollama is not needed, but the model has to be given explicitly:
+```bash
+docker compose run --rm --build --no-deps analyzer videos/video.mp4 --client openai_api --api-key your-key --api-url https://openrouter.ai/api/v1 --model gpt-4o
+```
+
+**NVIDIA GPU:** Uncomment the `deploy` section of the `ollama` service in `docker-compose.yml`. Whisper runs on the CPU.
 
 ### OpenAI-compatible API Setup (Optional)
 

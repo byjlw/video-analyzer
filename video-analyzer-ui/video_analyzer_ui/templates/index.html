@@ -44,7 +44,7 @@
                     <div id="ollamaSettings">
                         <div class="form-group">
                             <label for="ollama-url">Ollama URL:</label>
-                            <input type="text" id="ollama-url" name="ollama-url" value="http://localhost:11434">
+                            <input type="text" id="ollama-url" name="ollama-url" value="{{ ollama_url }}">
                         </div>
                     </div>
 
@@ -62,7 +62,7 @@
                     <!-- Model Configuration -->
                     <div class="form-group">
                         <label for="model">Vision Model:</label>
-                        <input type="text" id="model" name="model" placeholder="llama3.2-vision">
+                        <input type="text" id="model" name="model" value="{{ vision_model }}" placeholder="llama3.2-vision">
                     </div>
 
                     <!-- Processing Options -->
