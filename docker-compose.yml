@@ -9,7 +9,10 @@ services:
     entrypoint: ["video-analyzer-ui", "--host", "0.0.0.0", "--port", "5000"]
     environment:
       OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
-      VISION_MODEL: ${VISION_MODEL:-llama3.2-vision}
+      VISION_MODEL: ${VISION_MODEL:-gemma3:4b}
+      WHISPER_MODEL: ${WHISPER_MODEL:-medium}
+      # Use only the downloaded Whisper model, never contact Hugging Face
+      HF_HUB_OFFLINE: "1"
     ports:
       # The UI has no authentication, so it is only published on localhost
       - "127.0.0.1:${UI_PORT:-5000}:5000"
@@ -20,6 +23,8 @@ services:
     depends_on:
       ollama-pull:
         condition: service_completed_successfully
+      whisper-pull:
+        condition: service_completed_successfully
 
   analyzer:
     build: .
@@ -29,7 +34,10 @@ services:
     entrypoint:
       - video-analyzer
       - --ollama-url=${OLLAMA_URL:-http://ollama:11434}
-      - --model=${VISION_MODEL:-llama3.2-vision}
+      - --model=${VISION_MODEL:-gemma3:4b}
+      - --whisper-model=${WHISPER_MODEL:-medium}
+    environment:
+      HF_HUB_OFFLINE: "1"
     volumes:
       - ./videos:/workspace/videos:ro
       - ./output:/workspace/output
@@ -39,9 +47,14 @@ services:
     depends_on:
       ollama-pull:
         condition: service_completed_successfully
+      whisper-pull:
+        condition: service_completed_successfully
 
   ollama:
     image: ollama/ollama
+    environment:
+      # Local inference only, no ollama.com cloud features
+      OLLAMA_NO_CLOUD: "1"
     volumes:
       - ollama-models:/root/.ollama
     healthcheck:
@@ -64,13 +77,33 @@ services:
     image: ollama/ollama
     environment:
       OLLAMA_HOST: http://ollama:11434
-      VISION_MODEL: ${VISION_MODEL:-llama3.2-vision}
+      VISION_MODEL: ${VISION_MODEL:-gemma3:4b}
     entrypoint: ["/bin/sh", "-c"]
     command:
       - ollama show "$$VISION_MODEL" >/dev/null 2>&1 || ollama pull "$$VISION_MODEL"
     depends_on:
       ollama:
         condition: service_healthy
+
+  # Downloads the Whisper model on first start, then exits
+  whisper-pull:
+    build: .
+    image: video-analyzer
+    environment:
+      WHISPER_MODEL: ${WHISPER_MODEL:-medium}
+      HF_HUB_DISABLE_TELEMETRY: "1"
+    volumes:
+      - whisper-models:/root/.cache/huggingface
+    entrypoint: ["python", "-c"]
+    command:
+      - |
+        import os
+        from faster_whisper import download_model
+        model = os.environ["WHISPER_MODEL"]
+        try:
+            download_model(model, local_files_only=True)
+        except Exception:
+            download_model(model)
 
 volumes:
   ollama-models:
