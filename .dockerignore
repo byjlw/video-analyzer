@@ -1,0 +1,14 @@
+.git
+.github
+.claude
+.env
+.venv
+venv
+**/__pycache__
+**/*.egg-info
+**/build
+**/dist
+docs
+videos
+output
+video-analyzer-tune

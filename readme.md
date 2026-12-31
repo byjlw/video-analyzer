@@ -8,6 +8,7 @@ A video analysis tool that combines vision models like Llama's 11B vision model 
   - [System Requirements](#system-requirements)
   - [Installation](#installation)
   - [Ollama Setup](#ollama-setup)
+  - [Docker Compose Setup](#docker-compose-setup-optional)
   - [OpenAI-compatible API Setup](#openai-compatible-api-setup-optional)
 - [Usage](#usage)
   - [Quick Start](#quick-start)
@@ -113,6 +114,39 @@ ollama pull llama3.2-vision
 ```bash
 ollama serve
 ```
+
+### Docker Compose Setup (Optional)
+
+Instead of installing Python, FFmpeg and Ollama yourself, you can run everything in containers. This requires Docker with Compose v2.
+
+Start the web UI at http://localhost:5000:
+```bash
+docker compose up --build
+```
+
+Or use the command line. Put your video into `videos/`; the result is written to `output/analysis.json`:
+```bash
+docker compose run --rm --build analyzer videos/video.mp4 --max-frames 10
+```
+
+The first start downloads the vision model (`gemma3:4b`) and the Whisper model (`medium`) into Docker volumes. To change the models or the UI port, copy `.env.example` to `.env`, edit it and start again. `llama3.2-vision` is not the default here because current Ollama releases fail to load it (`unknown model architecture: 'mllama'`).
+
+**Offline use:** With the bundled Ollama, videos are processed locally only. Whisper runs in offline mode, so internet access is needed only to build the images and download the models. In the web UI, only the Whisper model set in `.env` is available.
+
+**Using Ollama on the host:** Containers on macOS cannot use the GPU, so a native Ollama is much faster there. Set `OLLAMA_URL=http://host.docker.internal:11434` in `.env`, pull the model on the host, and skip the bundled Ollama with `--no-deps`:
+```bash
+docker compose run --rm --build whisper-pull  # once, downloads the Whisper model
+docker compose up --build --no-deps ui
+docker compose run --rm --build --no-deps analyzer videos/video.mp4
+```
+On Linux, the host's Ollama must also listen on the Docker bridge, e.g. with `OLLAMA_HOST=0.0.0.0`.
+
+**Using an OpenAI-compatible API:** This sends the extracted frames and the transcript to that service. Ollama is not needed, but the model has to be given explicitly, and the Whisper model has to be downloaded once with `docker compose run --rm --build whisper-pull`:
+```bash
+docker compose run --rm --build --no-deps analyzer videos/video.mp4 --client openai_api --api-key your-key --api-url https://openrouter.ai/api/v1 --model gpt-4o
+```
+
+**NVIDIA GPU:** Uncomment the `deploy` section of the `ollama` service in `docker-compose.yml`. Whisper runs on the CPU.
 
 ### OpenAI-compatible API Setup (Optional)
 

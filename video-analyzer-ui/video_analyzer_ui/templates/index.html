@@ -44,7 +44,7 @@
                     <div id="ollamaSettings">
                         <div class="form-group">
                             <label for="ollama-url">Ollama URL:</label>
-                            <input type="text" id="ollama-url" name="ollama-url" value="http://localhost:11434">
+                            <input type="text" id="ollama-url" name="ollama-url" value="{{ ollama_url }}">
                         </div>
                     </div>
 
@@ -62,7 +62,7 @@
                     <!-- Model Configuration -->
                     <div class="form-group">
                         <label for="model">Vision Model:</label>
-                        <input type="text" id="model" name="model" placeholder="llama3.2-vision">
+                        <input type="text" id="model" name="model" value="{{ vision_model }}" placeholder="llama3.2-vision">
                     </div>
 
                     <!-- Processing Options -->
@@ -79,11 +79,9 @@
                     <div class="form-group">
                         <label for="whisper-model">Whisper Model:</label>
                         <select id="whisper-model" name="whisper-model">
-                            <option value="tiny">Tiny</option>
-                            <option value="base">Base</option>
-                            <option value="small">Small</option>
-                            <option value="medium" selected>Medium</option>
-                            <option value="large">Large</option>
+                            {% for size in ["tiny", "base", "small", "medium", "large"] %}
+                            <option value="{{ size }}"{% if size == whisper_model %} selected{% endif %}>{{ size|capitalize }}</option>
+                            {% endfor %}
                         </select>
                     </div>
 

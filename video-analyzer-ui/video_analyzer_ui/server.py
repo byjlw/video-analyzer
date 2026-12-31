@@ -33,7 +33,12 @@ class VideoAnalyzerUI:
     def setup_routes(self):
         @self.app.route('/')
         def index():
-            return render_template('index.html')
+            return render_template(
+                'index.html',
+                ollama_url=os.environ.get('OLLAMA_URL', 'http://localhost:11434'),
+                vision_model=os.environ.get('VISION_MODEL', ''),
+                whisper_model=os.environ.get('WHISPER_MODEL', 'medium')
+            )
             
         @self.app.route('/upload', methods=['POST'])
         def upload_file():
